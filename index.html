@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Projection Pursuit Tools</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 40px;
+            background: #f0f2f5;
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            font-size: 3em;
+            margin-bottom: 15px;
+            font-weight: 300;
+        }
+        
+        .header .subtitle {
+            color: #7f8c8d;
+            font-size: 1.3em;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-top: 40px;
+        }
+        
+        .tool-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+        
+        .tool-card:hover {
+            transform: translateY(-5px);
+            border-color: #3498db;
+            box-shadow: 0 15px 30px rgba(52, 152, 219, 0.2);
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .tool-card h3 {
+            color: #2c3e50;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+        
+        .tool-card p {
+            color: #555;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        
+        .tool-features {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .tool-features li {
+            color: #666;
+            padding: 5px 0;
+            position: relative;
+            padding-left: 20px;
+        }
+        
+        .tool-features li:before {
+            content: "✓";
+            color: #27ae60;
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+        
+        .dimension-badge {
+            display: inline-block;
+            background: #3498db;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 500;
+            margin-bottom: 15px;
+        }
+        
+        .dimension-badge.formula {
+            background: #e74c3c;
+        }
+        
+        .dimension-badge.individual {
+            background: #27ae60;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 60px;
+            padding-top: 30px;
+            border-top: 1px solid #eee;
+            color: #7f8c8d;
+        }
+        
+        @media (max-width: 1024px) {
+            .tools-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .tools-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2.2em;
+            }
+            
+            body {
+                padding: 20px;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Interactive Projection Pursuit Tools</h1>
+            <div class="subtitle">
+                Explore multi-dimensional data with customizable projections in 2D or 3D.
+            </div>
+        </div>
+        
+        <div class="tools-grid">
+            <a href="interactive-projection-pursuit.html" class="tool-card">
+                <span class="dimension-badge formula">2D Formula</span>
+                <h3>2D Formula Mode</h3>
+                <p>Mathematical formula support with animated transitions.</p>
+                <ul class="tool-features">
+                    <li>Formula input for X/Y axes</li>
+                    <li>Animated projections</li>
+                    <li>Step-by-step building</li>
+                    <li>CSV export</li>
+                </ul>
+            </a>
+            
+            <a href="interactive-projection-pursuit-3d.html" class="tool-card">
+                <span class="dimension-badge formula">3D Formula</span>
+                <h3>3D Formula Mode</h3>
+                <p>Three.js 3D visualization with formula projections.</p>
+                <ul class="tool-features">
+                    <li>3D scatter plots</li>
+                    <li>X/Y/Z formulas</li>
+                    <li>Orbital camera controls</li>
+                    <li>3D animations</li>
+                </ul>
+            </a>
+            
+            <a href="interactive-projection-pursuit-if.html" class="tool-card">
+                <span class="dimension-badge individual">2D Individual</span>
+                <h3>2D Individual Mode</h3>
+                <p>Simple feature selection with +1/-1 weights.</p>
+                <ul class="tool-features">
+                    <li>Individual features</li>
+                    <li>Function transforms</li>
+                    <li>Real-time scaling</li>
+                    <li>Quick prototyping</li>
+                </ul>
+            </a>
+            
+            <a href="interactive-projection-pursuit-3d-if.html" class="tool-card">
+                <span class="dimension-badge individual">3D Individual</span>
+                <h3>3D Individual Mode</h3>
+                <p>Plotly 3D with individual feature weights.</p>
+                <ul class="tool-features">
+                    <li>Plotly 3D scatter</li>
+                    <li>Simple weights</li>
+                    <li>Interactive rotation</li>
+                    <li>Built-in tooltips</li>
+                </ul>
+            </a>
+        </div>
+        
+        <div class="footer">
+            <p>Formula tools offer mathematical flexibility, while individual tools provide simple feature control.</p>
+        </div>
+    </div>
+</body>
+</html>

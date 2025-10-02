@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Pairwise Scatter Plots</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+        }
+        
+        .header .subtitle {
+            color: #7f8c8d;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            align-items: flex-start;
+            justify-content: center;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            min-width: 200px;
+        }
+        
+        .control-group label {
+            font-weight: 500;
+            color: #2c3e50;
+            font-size: 0.9em;
+            text-align: center;
+        }
+        
+        .universal-formula-control {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            min-width: 350px;
+            max-width: 450px;
+        }
+        
+        .axis-section {
+            margin-bottom: 15px;
+        }
+        
+        .axis-section h5 {
+            margin: 0 0 8px 0;
+            color: #2c3e50;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+        
+        .combination-summaries {
+            margin-top: 10px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        
+        .combination-summaries div {
+            margin-bottom: 4px;
+        }
+        
+        .combination-summaries div:last-child {
+            margin-bottom: 0;
+        }
+        
+        .feature-combination {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            min-width: 250px;
+            max-width: 300px;
+        }
+        
+        .feature-combination h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 1em;
+            text-align: center;
+        }
+        
+        .formula-input-section {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            min-width: 300px;
+            max-width: 400px;
+        }
+        
+        .formula-input-section h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 1em;
+            text-align: center;
+        }
+        
+        .formula-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .formula-input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+        
+        .formula-examples {
+            font-size: 11px;
+            color: #666;
+            margin-top: 5px;
+            line-height: 1.4;
+        }
+        
+        .animation-controls {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            min-width: 250px;
+            max-width: 300px;
+        }
+        
+        .animation-controls h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 1em;
+            text-align: center;
+        }
+        
+        .animate-btn {
+            background: #e67e22;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            width: 100%;
+            margin-bottom: 8px;
+            transition: background-color 0.3s;
+        }
+        
+        .animate-btn:hover {
+            background: #d35400;
+        }
+        
+        .animate-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        
+        .projection-info {
+            margin-top: 8px;
+            padding: 6px;
+            background: #f8f9fa;
+            border-radius: 3px;
+            font-size: 10px;
+            color: #666;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+        
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+        }
+        
+        .speed-control label {
+            font-weight: 500;
+            color: #2c3e50;
+            min-width: 40px;
+        }
+        
+        .speed-slider {
+            flex: 1;
+            height: 4px;
+            border-radius: 2px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #e67e22;
+            cursor: pointer;
+        }
+        
+        .speed-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #e67e22;
+            cursor: pointer;
+            border: none;
+        }
+        
+        #x-speed-value, #y-speed-value, #duration-value {
+            font-weight: 500;
+            color: #e67e22;
+            min-width: 35px;
+            text-align: right;
+        }
+        
+        .duration-info {
+            margin-top: 5px;
+            text-align: center;
+            font-size: 11px;
+            color: #666;
+        }
+        
+        .duration-info small {
+            font-size: 10px;
+        }
+        
+        .animation-status {
+            margin-top: 8px;
+            padding: 6px;
+            background: #ecf0f1;
+            border-radius: 3px;
+            font-size: 11px;
+            color: #2c3e50;
+            text-align: center;
+            font-weight: 500;
+        }
+        
+        .formula-toggle {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-bottom: 10px;
+            width: 100%;
+        }
+        
+        .formula-toggle:hover {
+            background: #2980b9;
+        }
+        
+        .formula-toggle.active {
+            background: #27ae60;
+        }
+        
+        .input-mode {
+            display: none;
+        }
+        
+        .input-mode.active {
+            display: block;
+        }
+        
+        .feature-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            padding: 8px;
+            background: #fafafa;
+        }
+        
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            padding: 4px;
+            border-radius: 3px;
+            background: white;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .feature-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .feature-item select {
+            flex: 1;
+            padding: 4px 6px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        
+        .feature-item input[type="number"] {
+            width: 60px;
+            padding: 4px 6px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        
+        .feature-item button {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .feature-item button:hover {
+            background: #c0392b;
+        }
+        
+        .add-feature-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-top: 8px;
+            width: 100%;
+        }
+        
+        .add-feature-btn:hover {
+            background: #229954;
+        }
+        
+        .add-feature-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        
+        .combination-summary {
+            margin-top: 8px;
+            padding: 6px;
+            background: #ecf0f1;
+            border-radius: 3px;
+            font-size: 11px;
+            color: #2c3e50;
+            text-align: center;
+        }
+        
+        .display-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            min-width: 200px;
+        }
+        
+        .display-controls h4 {
+            margin: 0 0 10px 0;
+            color: #2c3e50;
+            font-size: 1em;
+            text-align: center;
+        }
+        
+        .display-controls .control-group {
+            min-width: auto;
+            align-items: stretch;
+        }
+        
+        .display-controls label {
+            text-align: left;
+        }
+        
+        select, input[type="file"] {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            min-width: 150px;
+        }
+        
+        .load-button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.3s;
+            font-size: 14px;
+        }
+        
+        .load-button:hover {
+            background: #2980b9;
+        }
+        
+        .load-button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+        
+        .chart-container {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+        }
+        
+        .chart-area {
+            flex: 1;
+            min-height: 600px;
+        }
+        
+        .legend-area {
+            width: 300px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        
+        .legend-title {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 5px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            margin-right: 8px;
+            border: 1px solid #ddd;
+        }
+        
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            pointer-events: none;
+            font-size: 12px;
+            max-width: 300px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+            z-index: 1000;
+        }
+        
+        .tooltip .tooltip-header {
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid #555;
+            padding-bottom: 4px;
+        }
+        
+        .tooltip .tooltip-item {
+            margin-bottom: 4px;
+        }
+        
+        .axis-label {
+            font-size: 12px;
+            font-weight: 500;
+            fill: #2c3e50;
+        }
+        
+        .axis-title {
+            font-size: 16px;
+            font-weight: bold;
+            fill: #2c3e50;
+        }
+        
+        .grid line {
+            stroke: #e0e0e0;
+            stroke-dasharray: 2,2;
+        }
+        
+        .grid path {
+            stroke: none;
+        }
+        
+        .x-axis .domain,
+        .y-axis .domain {
+            stroke: #2c3e50;
+            stroke-width: 1px;
+        }
+        
+        .stats-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            font-size: 0.9em;
+            color: #495057;
+        }
+        
+        .file-status {
+            margin-left: 15px;
+            color: #27ae60;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+        
+        .file-status.loading {
+            color: #f39c12;
+        }
+        
+        .file-status.error {
+            color: #e74c3c;
+        }
+        
+        .point {
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        
+        .point:hover {
+            stroke: #333;
+            stroke-width: 2;
+        }
+        
+        .loading-message {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Interactive Multi-Feature Scatter Plots</h1>
+            <div class="subtitle">Weighted Feature Combinations for Network Attack Analysis</div>
+            <div style="font-size: 0.9em; color: #666; margin-top: 10px;">
+                💡 <strong>Tip:</strong> Enter formulas like "2*duration - 1.5*protocol_type" for custom projections
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="file-loader">Load JSON Data:</label>
+                <input type="file" id="file-loader" accept=".json">
+                <span id="file-status" class="file-status">No file selected</span>
+            </div>
+            
+            <div class="universal-formula-control">
+                <h4>Formula Controls</h4>
+                <div id="universal-formula-mode" class="input-mode active">
+                    <div class="axis-section">
+                        <h5>X-Axis Formula</h5>
+                        <input type="text" id="x-formula-input" class="formula-input" placeholder="Enter X formula (e.g., 2*duration - 1.5*protocol_type)">
+                    </div>
+                    
+                    <div class="axis-section">
+                        <h5>Y-Axis Formula</h5>
+                        <input type="text" id="y-formula-input" class="formula-input" placeholder="Enter Y formula (e.g., src_bytes + dst_bytes)">
+                    </div>
+                </div>
+                
+                <div class="combination-summaries">
+                    <div><strong>X:</strong> <span id="x-combination-summary" class="combination-summary">length</span></div>
+                    <div><strong>Y:</strong> <span id="y-combination-summary" class="combination-summary">count</span></div>
+                </div>
+            </div>
+            
+            <div class="animation-controls">
+                <h4>Animation Controls</h4>
+                <button id="animate-btn" class="animate-btn">Animate Movement</button>
+                <div style="display:flex; gap:8px;">
+                    <button id="prev-btn" class="animate-btn" disabled>← Previous Step</button>
+                    <button id="next-btn" class="animate-btn" disabled>Next Step →</button>
+                </div>
+                <div class="speed-control">
+                    <label for="animation-duration">Duration:</label>
+                    <input type="range" id="animation-duration" min="0.5" max="5" step="0.5" value="1.5" class="speed-slider">
+                    <span id="duration-value">1.5s</span>
+                </div>
+                <div class="duration-info">
+                    <small>Animation will run for exactly <span id="duration-display">1.5</span> seconds</small>
+                </div>
+                <div class="animation-status" id="animation-status">
+                    Ready to animate
+                </div>
+                <div class="projection-info" id="projection-info">
+                    No projection history
+                </div>
+            </div>
+            
+            <div class="display-controls">
+                <h4>Display Options</h4>
+                
+                <div class="control-group">
+                    <label for="point-size">Point Size:</label>
+                    <select id="point-size">
+                        <option value="small">Small</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="large">Large</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label for="point-opacity">Point Opacity:</label>
+                    <select id="point-opacity">
+                        <option value="0.3">30%</option>
+                        <option value="0.5">50%</option>
+                        <option value="0.7" selected>70%</option>
+                        <option value="0.9">90%</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label for="show-normal">Show Normal Traffic:</label>
+                    <input type="checkbox" id="show-normal" checked>
+                </div>
+                
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <div class="chart-area">
+                <div id="chart">
+                    <div class="loading-message">
+                        <h3>Interactive Multi-Feature Scatter Plot</h3>
+                        <p>Please select a JSON file generated by the pairwise plot data exporter.</p>
+                        <p style="font-size: 14px; color: #999;">Load data to begin exploring weighted feature combinations.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="legend-area">
+                <div class="legend-title">Attack Classes</div>
+                <div id="legend"></div>
+                
+                <div class="stats-info">
+                    <div><strong>Total Points:</strong> <span id="total-points">-</span></div>
+                    <div><strong>Original Dataset:</strong> <span id="original-points">-</span></div>
+                    <div><strong>Sample Rate:</strong> <span id="sample-rate">-</span></div>
+                    <div><strong>Visible Points:</strong> <span id="visible-points">-</span></div>
+                    <div><strong>Features Available:</strong> <span id="feature-count">-</span></div>
+                    <div><strong>Attack Classes:</strong> <span id="attack-classes">-</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentData = null;
+        let processedData = null;
+        let tooltip = null;
+        let xFeatures = [];
+        let yFeatures = [];
+        let xFormula = 'length';
+        let yFormula = 'count';
+        let xFormulaMode = true;
+        let yFormulaMode = true;
+        let animationDuration = 1.5;
+        let isAnimating = false;
+        let projectionStates = {
+            before: null,  // State before formula change
+            after: null,   // State after formula change
+            current: 'before'  // Which state we're currently showing
+        };
+        
+        // Store current state for mode switching
+        let currentState = {
+            xFormula: 'length',
+            yFormula: 'count',
+            xFeatures: [],
+            yFeatures: [],
+            xFormulaMode: true,
+            yFormulaMode: true
+        };
+        
+        // Chart dimensions
+        const margin = {top: 30, right: 20, bottom: 90, left: 90};
+        const width = 1200 - margin.left - margin.right;
+        const height = 700 - margin.top - margin.bottom;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            createTooltip();
+        });
+        
+        function setupEventListeners() {
+            // File loading
+            document.getElementById('file-loader').addEventListener('change', handleFileLoad);
+            
+            // Individual feature mode removed; always use formula inputs
+            
+            // Formula input fields
+            document.getElementById('x-formula-input').addEventListener('input', () => handleFormulaInput('x'));
+            document.getElementById('y-formula-input').addEventListener('input', () => handleFormulaInput('y'));
+            
+            // Animation controls
+            document.getElementById('animate-btn').addEventListener('click', () => animateFormulaChange());
+            document.getElementById('prev-btn').addEventListener('click', () => stepNavigation('prev'));
+            document.getElementById('next-btn').addEventListener('click', () => stepNavigation('next'));
+            
+            // Duration controls
+            document.getElementById('animation-duration').addEventListener('input', (e) => {
+                animationDuration = parseFloat(e.target.value);
+                document.getElementById('duration-value').textContent = animationDuration.toFixed(1) + 's';
+                document.getElementById('duration-display').textContent = animationDuration.toFixed(1);
+            });
+            
+            // Display options
+            document.getElementById('point-size').addEventListener('change', updateChart);
+            document.getElementById('point-opacity').addEventListener('change', updateChart);
+            document.getElementById('show-normal').addEventListener('change', updateChart);
+        }
+        
+        function createTooltip() {
+            tooltip = d3.select('body').append('div')
+                .attr('class', 'tooltip')
+                .style('opacity', 0);
+        }
+        
+        function toggleUniversalFormulaMode() {
+            // Individual features mode removed; keep formula mode active
+            xFormulaMode = true;
+            yFormulaMode = true;
+            updateCombinationSummary('x');
+            updateCombinationSummary('y');
+            updateChart();
+        }
+        
+        function toggleFormulaMode(axis) {
+            // Individual features mode removed; keep formula mode active
+            if (axis === 'x') xFormulaMode = true; else yFormulaMode = true;
+            updateCombinationSummary(axis);
+            updateChart();
+        }
+        
+        function handleFormulaInput(axis) {
+            const formulaInput = document.getElementById(`${axis}-formula-input`);
+            const formula = formulaInput.value.trim();
+            
+            // Store the current state as "before" whenever user starts typing a new formula
+            // This ensures we always capture the current displayed state before changes
+            projectionStates.before = {
+                xFormula: xFormula,
+                yFormula: yFormula,
+                xFormulaInput: xFormula,
+                yFormulaInput: yFormula,
+                timestamp: Date.now()
+            };
+            console.log('Updated BEFORE state on input change:', projectionStates.before);
+            
+            // DON'T update global formulas here - let them stay at current values until animation
+            // This way the "before" state represents what's currently being displayed
+            
+            // Update the combination summary to show what WILL happen when animated
+            // We need to temporarily set the formula to show the preview
+            const originalFormula = axis === 'x' ? xFormula : yFormula;
+            if (axis === 'x') {
+                xFormula = formula;
+            } else {
+                yFormula = formula;
+            }
+            updateCombinationSummary(axis);
+            
+            // Restore the original formula (the one currently being displayed)
+            if (axis === 'x') {
+                xFormula = originalFormula;
+            } else {
+                yFormula = originalFormula;
+            }
+            
+            // Update current state
+            currentState.xFormula = xFormula;
+            currentState.yFormula = yFormula;
+            
+            // Don't automatically update chart - wait for animation button
+        }
+        
+        function animateFormulaChange() {
+            if (isAnimating) {
+                console.log('Animation already in progress');
+                return;
+            }
+            
+            // Clear the "after" state since we're starting a new animation
+            // Keep the "before" state as it was just updated by handleFormulaInput
+            projectionStates.after = null;
+            projectionStates.current = 'before';
+            console.log('Cleared AFTER state for new animation cycle');
+            
+            // Check if we have formulas to animate
+            const xFormulaInput = document.getElementById('x-formula-input');
+            const yFormulaInput = document.getElementById('y-formula-input');
+            const xFormulaValue = xFormulaInput.value.trim();
+            const yFormulaValue = yFormulaInput.value.trim();
+            
+            // Check if we're in formula mode and have formulas
+            const hasXFormula = xFormulaMode && xFormulaValue;
+            const hasYFormula = yFormulaMode && yFormulaValue;
+            
+            if (!hasXFormula && !hasYFormula) {
+                alert('Please enter formulas in formula mode for at least one axis');
+                return;
+            }
+            
+            // Validate formulas
+            try {
+                if (processedData && processedData.length > 0) {
+                    if (hasXFormula) {
+                        const testResult = parseFormula(xFormulaValue, processedData[0]);
+                        if (testResult === null) {
+                            alert('Invalid X-axis formula syntax. Please check your formula.');
+                            return;
+                        }
+                    }
+                    if (hasYFormula) {
+                        const testResult = parseFormula(yFormulaValue, processedData[0]);
+                        if (testResult === null) {
+                            alert('Invalid Y-axis formula syntax. Please check your formula.');
+                            return;
+                        }
+                    }
+                }
+            } catch (error) {
+                alert('Invalid formula syntax. Please check your formulas.');
+                return;
+            }
+            
+            // Stepwise animation: build incremental sequences and animate each step
+            isAnimating = true;
+            const animateBtn = document.getElementById('animate-btn');
+            const statusElement = document.getElementById('animation-status');
+            const originalText = animateBtn.textContent;
+            animateBtn.textContent = 'Animating...';
+            animateBtn.disabled = true;
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            prevBtn.disabled = true;
+            nextBtn.disabled = true;
+            statusElement.textContent = 'Animating stepwise...';
+            statusElement.style.color = '#e67e22';
+            
+            // Build step sequence (alternate adding terms X then Y)
+            const xTokens = tokenizeFormulaForSteps(xFormulaValue);
+            const yTokens = tokenizeFormulaForSteps(yFormulaValue);
+            const steps = buildAlternatingStepSequence(xTokens, yTokens);
+            
+            // Fallback if parsing produced no steps
+            if (steps.length === 0) {
+                steps.push({ x: xFormulaValue || '0', y: yFormulaValue || '0' });
+            }
+            
+            // Progress bar for entire sequence
+            // Slider controls PER-STEP duration to better match perceived speed
+            const perStepMs = Math.max(50, Math.floor(animationDuration * 1000));
+            const totalDurationMs = perStepMs * Math.max(1, steps.length);
+            const progressBar = document.createElement('div');
+            progressBar.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 0%;
+                height: 3px;
+                background: #e67e22;
+                z-index: 10000;
+                transition: width ${totalDurationMs}ms ease-in-out;
+            `;
+            document.body.appendChild(progressBar);
+            requestAnimationFrame(() => { progressBar.style.width = '100%'; });
+            
+            // Remember before/after for replay
+            if (!projectionStates.before) {
+                projectionStates.before = {
+                    xFormula: xFormula || '0',
+                    yFormula: yFormula || '0',
+                    xFormulaInput: xFormula || '0',
+                    yFormulaInput: yFormula || '0',
+                    timestamp: Date.now()
+                };
+            }
+            
+            // Expose steps for stepwise replay via toggle
+            if (!window.stepReplayContext) window.stepReplayContext = { steps: [], idx: 0, direction: 'forward' };
+            window.stepReplayContext.steps = steps;
+            window.stepReplayContext.idx = 0;
+            window.stepReplayContext.direction = 'forward';
+
+            // Run steps sequentially
+            let idx = 0;
+            function runNextStep() {
+                if (idx >= steps.length) {
+                    // Finish
+                    document.body.removeChild(progressBar);
+                    animateBtn.textContent = originalText;
+                    animateBtn.disabled = false;
+                    prevBtn.disabled = false;
+                    nextBtn.disabled = false;
+                    statusElement.textContent = 'Ready to animate';
+                    statusElement.style.color = '#2c3e50';
+                    isAnimating = false;
+                    
+                    // Set final after state and update info
+                    xFormula = xFormulaValue;
+                    yFormula = yFormulaValue;
+                    projectionStates.after = {
+                        xFormula: xFormula,
+                        yFormula: yFormula,
+                        xFormulaInput: xFormula,
+                        yFormulaInput: yFormula,
+                        timestamp: Date.now()
+                    };
+                    projectionStates.current = 'after';
+                    // Prepare replay to go backward step-by-step
+                    window.stepReplayContext.idx = steps.length;
+                    window.stepReplayContext.direction = 'backward';
+                    updateCombinationSummary('x');
+                    updateCombinationSummary('y');
+                    updateProjectionInfo();
+                    return;
+                }
+                const step = steps[idx];
+                // Apply step formulas; use '0' placeholder when empty to keep both axes valid
+                xFormula = step.x || '0';
+                yFormula = step.y || '0';
+                document.getElementById('x-formula-input').value = xFormula;
+                document.getElementById('y-formula-input').value = yFormula;
+                updateCombinationSummary('x');
+                updateCombinationSummary('y');
+                
+                // Temporarily override duration for per-step smoothness using CSS var on progress only; D3 uses slider duration
+                const prevDuration = animationDuration;
+                animationDuration = perStepMs / 1000;
+                updateChart();
+                animationDuration = prevDuration;
+                
+                idx += 1;
+                setTimeout(runNextStep, perStepMs + 50);
+            }
+            // Kickoff after a tick to ensure UI updates
+            setTimeout(runNextStep, 50);
+        }
+        
+        function stepNavigation(direction) {
+            if (isAnimating) {
+                console.log('Animation already in progress');
+                return;
+            }
+            if (!window.stepReplayContext || !window.stepReplayContext.steps || window.stepReplayContext.steps.length === 0) {
+                alert('No step sequence available. Click Animate Movement first.');
+                return;
+            }
+            const { steps } = window.stepReplayContext;
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            
+            if (direction === 'next') {
+                window.stepReplayContext.idx = Math.min(window.stepReplayContext.idx + 1, steps.length);
+            } else if (direction === 'prev') {
+                window.stepReplayContext.idx = Math.max(window.stepReplayContext.idx - 1, 0);
+            }
+            const idx = window.stepReplayContext.idx;
+            const step = idx === 0 ? { x: projectionStates.before?.xFormula || '0', y: projectionStates.before?.yFormula || '0' }
+                                   : steps[idx - 1];
+            
+            // Apply step formulas
+            xFormula = step.x || '0';
+            yFormula = step.y || '0';
+            document.getElementById('x-formula-input').value = xFormula;
+            document.getElementById('y-formula-input').value = yFormula;
+            updateCombinationSummary('x');
+            updateCombinationSummary('y');
+            
+            // Enable/disable nav buttons at bounds
+            prevBtn.disabled = idx === 0;
+            nextBtn.disabled = idx === steps.length;
+            
+            // Animate a single step duration
+            const prevAnimating = isAnimating;
+            isAnimating = true;
+            const prevDuration = animationDuration;
+            const perStepSeconds = Math.max(0.05, parseFloat(document.getElementById('animation-duration').value));
+            animationDuration = perStepSeconds;
+            updateChart();
+            animationDuration = prevDuration;
+            isAnimating = prevAnimating;
+        }
+        
+        function saveCurrentState() {
+            // Save the current state before switching modes
+            currentState = {
+                xFormula: xFormula,
+                yFormula: yFormula,
+                xFeatures: [...xFeatures], // Copy arrays to avoid reference issues
+                yFeatures: [...yFeatures],
+                xFormulaMode: xFormulaMode,
+                yFormulaMode: yFormulaMode
+            };
+            console.log('Saved current state for mode switching:', currentState);
+        }
+        
+        function restoreFormulaModeState() {
+            // Restore formula mode state
+            xFormula = currentState.xFormula;
+            yFormula = currentState.yFormula;
+            document.getElementById('x-formula-input').value = xFormula;
+            document.getElementById('y-formula-input').value = yFormula;
+            
+            console.log('Restored formula mode state:', { xFormula, yFormula });
+        }
+        
+        function restoreIndividualModeState() {
+            // Individual features mode removed; no-op
+        }
+        
+        function rebuildFeatureLists() {
+            // Individual features mode removed; no-op
+        }
+
+        // Convert the current individual feature combination into a formula string and apply it
+        function convertFeaturesToFormulaAndApply(axis) {
+            // Individual features mode removed; no-op
+        }
+
+        // Convert the current formula into an equivalent list of individual features (sign-only weights)
+        function convertFormulaToFeaturesAndApply(axis) {
+            // Individual features mode removed; no-op
+        }
+        
+        function addFeatureItemToUI(axis, featureData) {
+            const listId = `${axis}-features-list`;
+            const list = document.getElementById(listId);
+            
+            // Use the existing itemId from featureData if available, otherwise generate a new one
+            const itemId = featureData && featureData.id ? featureData.id : `${axis}-feature-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            console.log(`Creating feature item for ${axis}-axis with itemId: ${itemId}`, { featureData });
+            const item = document.createElement('div');
+            item.className = 'feature-item';
+            item.id = itemId;
+            
+            // Create feature selector
+            const featureSelect = document.createElement('select');
+            featureSelect.className = 'feature-select';
+            featureSelect.innerHTML = '<option value="">Select feature...</option>';
+            
+            if (currentData && currentData.metadata && currentData.metadata.features) {
+                currentData.metadata.features.forEach(feature => {
+                    const option = document.createElement('option');
+                    option.value = feature;
+                    option.textContent = feature;
+                    if (featureData && featureData.feature === feature) {
+                        option.selected = true;
+                    }
+                    featureSelect.appendChild(option);
+                });
+            }
+            
+            // Create weight input
+            const weightInput = document.createElement('input');
+            weightInput.type = 'number';
+            weightInput.className = 'weight-input';
+            weightInput.value = featureData ? featureData.weight : '1';
+            weightInput.min = '-1';
+            weightInput.max = '1';
+            weightInput.step = '2';
+            
+            // Create remove button
+            const removeBtn = document.createElement('button');
+            removeBtn.textContent = '×';
+            removeBtn.className = 'remove-feature';
+            removeBtn.title = 'Remove feature';
+            
+            // Add event listeners
+            featureSelect.addEventListener('change', () => {
+                updateFeatureCombination(axis, itemId, featureSelect.value, weightInput.value);
+            });
+            
+            weightInput.addEventListener('change', () => {
+                const weight = parseInt(weightInput.value);
+                if (weight !== 1 && weight !== -1) {
+                    weightInput.value = weight > 0 ? '1' : '-1';
+                }
+                updateFeatureCombination(axis, itemId, featureSelect.value, weightInput.value);
+            });
+            
+            removeBtn.addEventListener('click', () => {
+                removeFeatureItem(axis, itemId);
+            });
+            
+            // Assemble the item
+            item.appendChild(featureSelect);
+            item.appendChild(weightInput);
+            item.appendChild(removeBtn);
+            
+            list.appendChild(item);
+        }
+        
+        function updateProjectionInfo() {
+            const projectionInfo = document.getElementById('projection-info');
+            
+            if (!projectionStates.before || !projectionStates.after) {
+                projectionInfo.textContent = 'No projection history';
+                projectionInfo.style.color = '#666';
+                return;
+            }
+            
+            const currentState = projectionStates.current;
+            const beforeFormulas = `X: ${projectionStates.before.xFormula}, Y: ${projectionStates.before.yFormula}`;
+            const afterFormulas = `X: ${projectionStates.after.xFormula}, Y: ${projectionStates.after.yFormula}`;
+            
+            if (currentState === 'after') {
+                projectionInfo.innerHTML = `Showing: <strong>After</strong> (${afterFormulas})`;
+                projectionInfo.style.color = '#e67e22';
+            } else {
+                projectionInfo.innerHTML = `Showing: <strong>Before</strong> (${beforeFormulas})`;
+                projectionInfo.style.color = '#27ae60';
+            }
+        }
+        
+        function parseFormula(formula, dataPoint) {
+            if (!formula || !dataPoint) return null;
+            
+            try {
+                // Create a safe evaluation context with only the data point features
+                const context = {};
+                for (const [key, value] of Object.entries(dataPoint)) {
+                    if (typeof value === 'number' && !isNaN(value)) {
+                        context[key] = value;
+                    }
+                }
+                
+                // Replace feature names with their values in the formula
+                let processedFormula = formula;
+                for (const [featureName, value] of Object.entries(context)) {
+                    // Use regex to match whole words only
+                    const regex = new RegExp(`\\b${featureName}\\b`, 'g');
+                    processedFormula = processedFormula.replace(regex, value);
+                }
+                // Provide whitelisted helper functions
+                const helpers = `
+                    const square = (x) => (x === null || x === undefined) ? NaN : (x * x);
+                    const sqrt = (x) => {
+                        if (x === null || x === undefined) return NaN;
+                        const x_pos = Math.abs(x) + 1e-8;
+                        return Math.sqrt(x_pos);
+                    };
+                    const log = (x) => {
+                        if (x === null || x === undefined) return NaN;
+                        const x_pos = Math.abs(x) + 1e-8;
+                        return Math.log10(x_pos);
+                    };
+                    const inverse = (x) => {
+                        if (x === null || x === undefined) return NaN;
+                        const x_pos = Math.abs(x) + 1e-8;
+                        return 1.0 / x_pos;
+                    };
+                    const logit = (x) => {
+                        if (x === null || x === undefined) return NaN;
+                        // First, apply a sigmoid to map x to (0,1)
+                        let p = 1.0 / (1.0 + Math.exp(-x));
+                        // Clip p to avoid log(0) and division by zero
+                        p = Math.max(1e-7, Math.min(1 - 1e-7, p));
+                        // Then apply the logit transformation
+                        return (Math.log(p / (1 - p)) + 10) / 20;
+                    };
+                    const sigmoid = (x) => {
+                        if (x === null || x === undefined) return NaN;
+                        // 1/(1 + exp(−20x + 10))
+                        const z = -20 * x + 10;
+                        return 1 / (1 + Math.exp(z));
+                    };
+                `;
+                
+                // Evaluate the formula safely with helpers in scope
+                const result = Function('"use strict"; ' + helpers + ' return (' + processedFormula + ')')();
+                
+                // Check if result is valid
+                if (typeof result === 'number' && !isNaN(result) && isFinite(result)) {
+                    return result;
+                } else {
+                    return null;
+                }
+            } catch (error) {
+                console.warn('Formula evaluation error:', error);
+                return null;
+            }
+        }
+        
+        // Tokenize a formula into ordered signed terms for stepwise build-up
+        function tokenizeFormulaForSteps(formula) {
+            if (!formula) return [];
+            // Remove spaces for easier parsing
+            const cleaned = formula.replace(/\s+/g, '');
+            if (!cleaned) return [];
+            // Ensure a leading sign for the first term
+            const normalized = /^[+-]/.test(cleaned) ? cleaned : '+' + cleaned;
+            // Split into sign+term chunks
+            const regex = /([+-])([^+-]+)/g;
+            const tokens = [];
+            let match;
+            while ((match = regex.exec(normalized)) !== null) {
+                const sign = match[1];
+                const term = match[2];
+                if (term.length === 0) continue;
+                tokens.push({ sign, term });
+            }
+            return tokens;
+        }
+        
+        // Build alternating step sequence of cumulative formulas for X and Y
+        function buildAlternatingStepSequence(xTokens, yTokens) {
+            const steps = [];
+            let xi = 0, yi = 0;
+            let xExpr = '';
+            let yExpr = '';
+            // Alternate starting with X if available else Y
+            let turn = xTokens.length > 0 ? 'x' : 'y';
+            const totalAdds = xTokens.length + yTokens.length;
+            for (let k = 0; k < totalAdds; k++) {
+                if (turn === 'x' && xi < xTokens.length) {
+                    const t = xTokens[xi++];
+                    xExpr = appendToken(xExpr, t);
+                    steps.push({ x: xExpr, y: yExpr || '0' });
+                    if (yi < yTokens.length) turn = 'y';
+                } else if (turn === 'y' && yi < yTokens.length) {
+                    const t = yTokens[yi++];
+                    yExpr = appendToken(yExpr, t);
+                    steps.push({ x: xExpr || '0', y: yExpr });
+                    if (xi < xTokens.length) turn = 'x';
+                } else if (xi < xTokens.length) {
+                    const t = xTokens[xi++];
+                    xExpr = appendToken(xExpr, t);
+                    steps.push({ x: xExpr, y: yExpr || '0' });
+                } else if (yi < yTokens.length) {
+                    const t = yTokens[yi++];
+                    yExpr = appendToken(yExpr, t);
+                    steps.push({ x: xExpr || '0', y: yExpr });
+                }
+            }
+            return steps;
+            
+            function appendToken(expr, token) {
+                const piece = `${token.sign}${token.term}`;
+                if (!expr) {
+                    // Leading '+' should be removed for a clean expression
+                    return token.sign === '+' ? token.term : piece;
+                }
+                return expr + piece;
+            }
+        }
+        
+        function setFileStatus(message, type = 'success') {
+            const statusElement = document.getElementById('file-status');
+            statusElement.textContent = message;
+            statusElement.className = `file-status ${type}`;
+        }
+        
+        function handleFileLoad(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            setFileStatus('Loading file...', 'loading');
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    // Validate data structure
+                    if (!data.data_points || !data.feature_stats || !data.attack_stats) {
+                        throw new Error('Invalid JSON structure');
+                    }
+                    
+                    currentData = data;
+                    processedData = data.data_points;
+                    
+                    setFileStatus(`Loaded: ${data.metadata.total_points} points`, 'success');
+                    populateFeatureSelectors();
+                    createLegend();
+                    updateStats();
+                    
+                    // Initialize formulas using first two features if available
+                    const features = data.metadata.features || [];
+                    if (features.length >= 2) {
+                        xFormula = features[0];
+                        yFormula = features[1];
+                        const xInput = document.getElementById('x-formula-input');
+                        const yInput = document.getElementById('y-formula-input');
+                        if (xInput) xInput.value = xFormula;
+                        if (yInput) yInput.value = yFormula;
+                        updateCombinationSummary('x');
+                        updateCombinationSummary('y');
+                        updateChart();
+                    }
+                    
+                } catch (error) {
+                    console.error('Error parsing JSON:', error);
+                    setFileStatus('Error: Invalid JSON file', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+        
+        function populateFeatureSelectors() {
+            // Reset projection parameters and inputs for formula-only mode
+            xFeatures = [];
+            yFeatures = [];
+            xFormula = 'length';
+            yFormula = 'count';
+            xFormulaMode = true;
+            yFormulaMode = true;
+            const xInput = document.getElementById('x-formula-input');
+            const yInput = document.getElementById('y-formula-input');
+            if (xInput) xInput.value = 'length';
+            if (yInput) yInput.value = 'count';
+            
+            // Individual features mode removed; formula mode is always active
+            document.getElementById('universal-formula-mode').classList.add('active');
+            
+            // Reset animation controls
+            document.getElementById('animate-btn').textContent = 'Animate Movement';
+            document.getElementById('animate-btn').disabled = false;
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            if (prevBtn) prevBtn.disabled = true;
+            if (nextBtn) nextBtn.disabled = true;
+            document.getElementById('animation-duration').value = '1.5';
+            document.getElementById('duration-value').textContent = '1.5s';
+            document.getElementById('duration-display').textContent = '1.5';
+            document.getElementById('animation-status').textContent = 'Ready to animate';
+            document.getElementById('animation-status').style.color = '#2c3e50';
+            document.getElementById('projection-info').textContent = 'No projection history';
+            document.getElementById('projection-info').style.color = '#666';
+            animationDuration = 1.5;
+            isAnimating = false;
+            
+            // Reset projection states
+            projectionStates = {
+                before: null,
+                after: null,
+                current: 'before'
+            };
+            
+            // Initialize current state
+            currentState = {
+                xFormula: 'length',
+                yFormula: 'count',
+                xFeatures: [],
+                yFeatures: [],
+                xFormulaMode: true,
+                yFormulaMode: true
+            };
+            
+            // Update summaries
+            updateCombinationSummary('x');
+            updateCombinationSummary('y');
+        }
+        
+        function addFeatureItem(axis) {
+            const features = currentData.metadata.features;
+            const listId = `${axis}-features-list`;
+            const list = document.getElementById(listId);
+            
+            const itemId = `${axis}-feature-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            const item = document.createElement('div');
+            item.className = 'feature-item';
+            item.id = itemId;
+            
+            // Create feature selector
+            const featureSelect = document.createElement('select');
+            featureSelect.className = 'feature-select';
+            featureSelect.innerHTML = '<option value="">Select feature...</option>';
+            features.forEach(feature => {
+                const option = document.createElement('option');
+                option.value = feature;
+                option.textContent = feature;
+                featureSelect.appendChild(option);
+            });
+            
+            // Create weight input (restricted to 1 or -1)
+            const weightInput = document.createElement('input');
+            weightInput.type = 'number';
+            weightInput.className = 'weight-input';
+            weightInput.value = '1';
+            weightInput.min = '-1';
+            weightInput.max = '1';
+            weightInput.step = '2';
+            
+            // Create remove button
+            const removeBtn = document.createElement('button');
+            removeBtn.textContent = '×';
+            removeBtn.className = 'remove-feature';
+            removeBtn.title = 'Remove feature';
+            
+            // Add event listeners
+            featureSelect.addEventListener('change', () => {
+                updateFeatureCombination(axis, itemId, featureSelect.value, weightInput.value);
+            });
+            
+            weightInput.addEventListener('change', () => {
+                // Ensure only 1 or -1
+                const weight = parseInt(weightInput.value);
+                if (weight !== 1 && weight !== -1) {
+                    weightInput.value = weight > 0 ? '1' : '-1';
+                }
+                updateFeatureCombination(axis, itemId, featureSelect.value, weightInput.value);
+            });
+            
+            removeBtn.addEventListener('click', () => {
+                removeFeatureItem(axis, itemId);
+            });
+            
+            // Assemble the item
+            item.appendChild(featureSelect);
+            item.appendChild(weightInput);
+            item.appendChild(removeBtn);
+            
+            list.appendChild(item);
+            
+            // Add to features array
+            const featureObj = {
+                id: itemId,
+                feature: '',
+                weight: 1
+            };
+            
+            if (axis === 'x') {
+                xFeatures.push(featureObj);
+            } else {
+                yFeatures.push(featureObj);
+            }
+            
+            // Update current state
+            currentState.xFeatures = [...xFeatures];
+            currentState.yFeatures = [...yFeatures];
+        }
+        
+        function removeFeatureItem(axis, itemId) {
+            const listId = `${axis}-features-list`;
+            const list = document.getElementById(listId);
+            const item = document.getElementById(itemId);
+            
+            if (item) {
+                list.removeChild(item);
+                
+                // Remove from features array
+                if (axis === 'x') {
+                    xFeatures = xFeatures.filter(f => f.id !== itemId);
+                } else {
+                    yFeatures = yFeatures.filter(f => f.id !== itemId);
+                }
+                
+                // Update current state
+                currentState.xFeatures = [...xFeatures];
+                currentState.yFeatures = [...yFeatures];
+                
+                updateCombinationSummary(axis);
+                updateChart();
+            }
+        }
+        
+        function updateFeatureCombination(axis, itemId, feature, weight) {
+            const features = axis === 'x' ? xFeatures : yFeatures;
+            const featureObj = features.find(f => f.id === itemId);
+            
+            if (featureObj) {
+                featureObj.feature = feature;
+                featureObj.weight = parseInt(weight);
+                
+                // Update current state
+                currentState.xFeatures = [...xFeatures];
+                currentState.yFeatures = [...yFeatures];
+                
+                console.log(`Feature combination updated for ${axis}-axis:`, {
+                    feature: feature,
+                    weight: weight,
+                    allFeatures: features,
+                    formulaMode: axis === 'x' ? xFormulaMode : yFormulaMode
+                });
+                
+                updateCombinationSummary(axis);
+                updateChart();
+            } else {
+                console.warn(`Feature object not found for ${axis}-axis, itemId: ${itemId}`);
+            }
+        }
+        
+        function updateCombinationSummary(axis) {
+            const features = axis === 'x' ? xFeatures : yFeatures;
+            const formula = axis === 'x' ? xFormula : yFormula;
+            const formulaMode = axis === 'x' ? xFormulaMode : yFormulaMode;
+            const summaryId = `${axis}-combination-summary`;
+            const summary = document.getElementById(summaryId);
+            
+            if (formulaMode && formula) {
+                // Show formula
+                summary.textContent = formula;
+                summary.style.color = '#27ae60';
+            } else {
+                // Show individual features
+                const validFeatures = features.filter(f => f.feature && f.weight);
+                
+                if (validFeatures.length === 0) {
+                    summary.textContent = 'No features selected';
+                    summary.style.color = '#e74c3c';
+                } else {
+                    const expression = validFeatures.map(f => {
+                        const sign = f.weight > 0 ? '+' : '-';
+                        const absWeight = Math.abs(f.weight);
+                        const weightStr = absWeight === 1 ? '' : absWeight;
+                        return `${sign}${weightStr}${f.feature}`;
+                    }).join(' ');
+                    
+                    // Remove leading + if present
+                    const cleanExpression = expression.startsWith('+') ? expression.substring(1) : expression;
+                    summary.textContent = cleanExpression;
+                    summary.style.color = '#27ae60';
+                }
+            }
+            
+            // Update the summary display in the universal layout
+            if (summary) {
+                summary.style.fontWeight = '500';
+            }
+        }
+        
+        // Test function to verify duration is working
+        function testDuration() {
+            console.log('Current animation duration:', animationDuration, 'seconds');
+            console.log('Duration in milliseconds:', animationDuration * 1000);
+            
+            // Test with different durations
+            const testDurations = [0.5, 1.0, 2.0, 3.0, 5.0];
+            testDurations.forEach(dur => {
+                console.log(`Test duration ${dur}s = ${dur * 1000}ms`);
+            });
+        }
+        
+        // Test function to debug replay functionality
+        function debugReplay() {
+            console.log('=== REPLAY DEBUG ===');
+            console.log('Current formulas in global variables:', { x: xFormula, y: yFormula });
+            console.log('Current input values:', {
+                x: document.getElementById('x-formula-input').value,
+                y: document.getElementById('y-formula-input').value
+            });
+            console.log('Projection states:', projectionStates);
+            console.log('Formula modes:', { x: xFormulaMode, y: yFormulaMode });
+            console.log('Is animating:', isAnimating);
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            console.log('Prev/Next disabled:', prevBtn?.disabled, nextBtn?.disabled);
+        }
+        
+        // Test function to set up a simple replay scenario
+        function testReplaySetup() {
+            console.log('=== SETTING UP REPLAY TEST ===');
+            
+            // Ensure we start with clean state
+            projectionStates.before = null;
+            projectionStates.after = null;
+            projectionStates.current = 'before';
+            
+            // Set initial formulas
+            document.getElementById('x-formula-input').value = 'length';
+            document.getElementById('y-formula-input').value = 'count';
+            xFormula = 'length';
+            yFormula = 'count';
+            updateCombinationSummary('x');
+            updateCombinationSummary('y');
+            
+            console.log('Initial state set to: length, count');
+            console.log('Now type new formulas and click animate to test replay');
+            console.log('Note: BEFORE state will be updated each time you type in formula inputs');
+        }
+        
+        function calculateCombinedValue(dataPoint, features, formula, formulaMode) {
+            if (formulaMode && formula) {
+                // Use formula mode
+                return parseFormula(formula, dataPoint);
+            } else {
+                // Use individual features mode
+                let value = 0;
+                let hasValidFeatures = false;
+                
+                for (const featureObj of features) {
+                    if (featureObj.feature && dataPoint[featureObj.feature] !== null && dataPoint[featureObj.feature] !== undefined) {
+                        value += featureObj.weight * dataPoint[featureObj.feature];
+                        hasValidFeatures = true;
+                    }
+                }
+                
+                return hasValidFeatures ? value : null;
+            }
+        }
+        
+        function applyLogTransformation(value, logScale) {
+            if (logScale === 'log10') {
+                // Apply log1p transformation (log10(1+x)) which can handle negative values
+                // This is equivalent to log10(1 + value) and works for values > -1
+                if (value <= -1) {
+                    return null; // Cannot take log1p of values <= -1
+                }
+                return Math.log10(1 + value);
+            }
+            return value; // Return original value for linear scale
+        }
+        
+        function generateLogTicks(min, max) {
+            // Generate appropriate tick values for log scale
+            const ticks = [];
+            const start = Math.floor(min * 10) / 10;
+            const end = Math.ceil(max * 10) / 10;
+            
+            for (let i = start; i <= end; i += 0.1) {
+                if (i >= min && i <= max) {
+                    ticks.push(i);
+                }
+            }
+            
+            // Limit to reasonable number of ticks
+            if (ticks.length > 20) {
+                const step = Math.ceil(ticks.length / 20);
+                return ticks.filter((_, index) => index % step === 0);
+            }
+            
+            return ticks;
+        }
+        
+        function normalizeToUnitSpace(value, minVal, maxVal) {
+            if (maxVal === minVal) {
+                return 0.5; // Return middle value if range is zero
+            }
+            return (value - minVal) / (maxVal - minVal);
+        }
+        
+        function getFeatureContributions(dataPoint, xFormula, yFormula) {
+            if (!dataPoint || !xFormula || !yFormula) return '';
+            
+            let contributions = '';
+            
+            // Parse X formula contributions
+            if (xFormula && xFormula !== '0') {
+                const xTokens = tokenizeFormulaForSteps(xFormula);
+                if (xTokens.length > 0) {
+                    contributions += '<div class="tooltip-item"><strong>X Contributions:</strong></div>';
+                    for (const token of xTokens) {
+                        const featureName = token.term;
+                        const featureValue = dataPoint[featureName];
+                        if (featureValue !== undefined && featureValue !== null) {
+                            const sign = token.sign === '+' ? '+' : '-';
+                            contributions += `<div class="tooltip-item" style="margin-left: 10px;">${sign}${featureName}: ${featureValue.toFixed(3)}</div>`;
+                        }
+                    }
+                }
+            }
+            
+            // Parse Y formula contributions
+            if (yFormula && yFormula !== '0') {
+                const yTokens = tokenizeFormulaForSteps(yFormula);
+                if (yTokens.length > 0) {
+                    contributions += '<div class="tooltip-item"><strong>Y Contributions:</strong></div>';
+                    for (const token of yTokens) {
+                        const featureName = token.term;
+                        const featureValue = dataPoint[featureName];
+                        if (featureValue !== undefined && featureValue !== null) {
+                            const sign = token.sign === '+' ? '+' : '-';
+                            contributions += `<div class="tooltip-item" style="margin-left: 10px;">${sign}${featureName}: ${featureValue.toFixed(3)}</div>`;
+                        }
+                    }
+                }
+            }
+            
+            return contributions;
+        }
+        
+        function computeBoundsForCombinedValues(dataPoints, features, formula, formulaMode) {
+            const values = [];
+            
+            // Collect all valid combined values
+            for (const dataPoint of dataPoints) {
+                const combinedValue = calculateCombinedValue(dataPoint, features, formula, formulaMode);
+                if (combinedValue !== null) {
+                    values.push(combinedValue);
+                }
+            }
+            
+            if (values.length === 0) {
+                return [0, 1]; // Default bounds if no valid values
+            }
+            
+            const minVal = Math.min(...values);
+            const maxVal = Math.max(...values);
+            
+            // Add small fuzz factor like CHIRP does (0.00001)
+            const range = maxVal - minVal;
+            const fuzz = 0.00001 * range;
+            
+            return [minVal - fuzz, maxVal + fuzz];
+        }
+        
+        function createLegend() {
+            const legend = d3.select('#legend');
+            legend.selectAll('*').remove();
+            
+            // Sort attack stats by count (descending)
+            const sortedAttacks = Object.entries(currentData.attack_stats)
+                .sort((a, b) => b[1].count - a[1].count);
+            
+            sortedAttacks.forEach(([attackName, stats]) => {
+                const item = legend.append('div')
+                    .attr('class', 'legend-item');
+                
+                item.append('div')
+                    .attr('class', 'legend-color')
+                    .style('background-color', stats.color);
+                
+                // Show both sampled and original counts if available
+                let legendText = `${attackName} (${stats.count.toLocaleString()} pts`;
+                if (stats.original_count && stats.original_count !== stats.count) {
+                    legendText += ` / ${stats.original_count.toLocaleString()} orig)`;
+                } else {
+                    legendText += ')';
+                }
+                
+                item.append('span')
+                    .text(legendText)
+                    .style('color', '#333')
+                    .style('font-weight', attackName === 'normal' ? 'normal' : 'bold');
+            });
+        }
+        
+        function computeBounds(data, valueKey) {
+            const FUZZ0 = 0.00001;
+            let min = Infinity;
+            let max = -Infinity;
+            
+            for (const d of data) {
+                const value = d[valueKey];
+                if (value !== null) {
+                    if (value < min) min = value;
+                    if (value > max) max = value;
+                }
+            }
+            
+            if (min === Infinity || max === -Infinity) {
+                return { min: 0, max: 1 }; // Default if no valid data
+            }
+            
+            const range = max - min;
+            min -= FUZZ0 * range;
+            max += FUZZ0 * range;
+            
+            // Handle case where range is zero
+            if (max - min < 1e-9) {
+                max = min + 1;
+            }
+            
+            return { min, max };
+        }
+        
+        function updateStats() {
+            if (!currentData) return;
+            
+            document.getElementById('total-points').textContent = currentData.metadata.total_points.toLocaleString();
+            document.getElementById('feature-count').textContent = currentData.metadata.features.length;
+            document.getElementById('attack-classes').textContent = currentData.metadata.attack_classes;
+            
+            // Show sampling information if available
+            if (currentData.metadata.total_original_points) {
+                document.getElementById('original-points').textContent = currentData.metadata.total_original_points.toLocaleString();
+                document.getElementById('sample-rate').textContent = `${(currentData.metadata.sample_rate * 100).toFixed(1)}%`;
+            } else {
+                document.getElementById('original-points').textContent = 'N/A';
+                document.getElementById('sample-rate').textContent = 'N/A';
+            }
+        }
+        
+        function updateChart() {
+            console.log('updateChart called with:', {
+                xFormulaMode: xFormulaMode,
+                yFormulaMode: yFormulaMode,
+                xFormula: xFormula,
+                yFormula: yFormula,
+                xFeatures: xFeatures,
+                yFeatures: yFeatures,
+                hasCurrentData: !!currentData
+            });
+            
+            // Check if we have valid input for each axis
+            const hasValidX = (xFormulaMode && xFormula) || (!xFormulaMode && xFeatures.filter(f => f.feature && f.weight).length > 0);
+            const hasValidY = (yFormulaMode && yFormula) || (!yFormulaMode && yFeatures.filter(f => f.feature && f.weight).length > 0);
+            
+            console.log('Validation results:', {
+                hasValidX: hasValidX,
+                hasValidY: hasValidY,
+                xFeaturesValid: xFeatures.filter(f => f.feature && f.weight),
+                yFeaturesValid: yFeatures.filter(f => f.feature && f.weight)
+            });
+            
+            if (!hasValidX || !hasValidY || !currentData) {
+                console.log('updateChart returning early due to invalid input or no data');
+                return;
+            }
+            
+            // If in formula mode but no chart exists yet, create initial chart
+            const chartExists = d3.select('#chart svg');
+            if (chartExists.empty() && (xFormulaMode || yFormulaMode)) {
+                // Create initial chart with current formula or default values
+                const initialXFormula = xFormulaMode ? xFormula : '';
+                const initialYFormula = yFormulaMode ? yFormula : '';
+                
+                if (xFormulaMode && !initialXFormula) return;
+                if (yFormulaMode && !initialYFormula) return;
+            }
+            
+            // Filter data based on settings
+            const showNormal = document.getElementById('show-normal').checked;
+            const pointOpacity = parseFloat(document.getElementById('point-opacity').value);
+            const pointSize = document.getElementById('point-size').value;
+            
+            // Calculate combined values for each data point
+            const dataWithCombinedValues = processedData.map(d => {
+                const xValue = calculateCombinedValue(d, xFeatures, xFormula, xFormulaMode);
+                const yValue = calculateCombinedValue(d, yFeatures, yFormula, yFormulaMode);
+                
+                return {
+                    ...d,
+                    x: xValue,
+                    y: yValue,
+                    xOriginal: xValue,
+                    yOriginal: yValue
+                };
+            }).filter(d => 
+                d.x !== null && d.y !== null &&
+                (showNormal || d.attack_group !== 'normal')
+            );
+            
+            // **Normalization Step**
+            // To match the Python script's output, we normalize the raw projected values to a [0, 1] range.
+            
+            // 1. Compute the min/max bounds for each axis from the raw values.
+            const xBounds = computeBounds(dataWithCombinedValues, 'x');
+            const yBounds = computeBounds(dataWithCombinedValues, 'y');
+            
+            // 2. Apply min-max normalization to the 'x' and 'y' coordinates.
+            // The original raw values are kept in 'xOriginal' and 'yOriginal' for the tooltips.
+            const normalizedData = dataWithCombinedValues.map(d => {
+                return {
+                    ...d,
+                    x: (d.x - xBounds.min) / (xBounds.max - xBounds.min),
+                    y: (d.y - yBounds.min) / (yBounds.max - yBounds.min)
+                };
+            });
+            
+            // Update visible points count using the filtered and normalized data.
+            document.getElementById('visible-points').textContent = normalizedData.length.toLocaleString();
+            
+            // Generate axis labels from the formulas.
+            const xLabel = xFormula || 'X-Axis';
+            const yLabel = yFormula || 'Y-Axis';
+            
+            console.log('Updating chart with:', { 
+                xLabel, 
+                yLabel, 
+                dataPoints: normalizedData.length,
+                formulas: { x: xFormula, y: yFormula }
+            });
+            
+            const chartArea = document.getElementById('chart');
+            const duration = isAnimating ? animationDuration * 1000 : 0;
+            
+            if (d3.select("#chart svg").empty()) {
+                // Create new chart if it doesn't exist
+                console.log('Creating new chart');
+                createNewChart(normalizedData, xLabel, yLabel, pointOpacity, pointSize);
+            } else {
+                // Animate existing chart
+                console.log('Animating existing chart');
+                animateChart(normalizedData, xLabel, yLabel, pointOpacity, pointSize);
+            }
+        }
+        
+        function generateAxisLabel(features) {
+            return features.map(f => {
+                const sign = f.weight > 0 ? '+' : '-';
+                const absWeight = Math.abs(f.weight);
+                const weightStr = absWeight === 1 ? '' : absWeight;
+                return `${sign}${weightStr}${f.feature}`;
+            }).join(' ');
+        }
+        
+        function createNewChart(filteredData, xLabel, yLabel, pointOpacity, pointSize) {
+            // Clear existing chart
+            d3.select('#chart').selectAll('*').remove();
+            
+            // Create SVG
+            const svg = d3.select('#chart')
+                .append('svg')
+                .attr('width', width + margin.left + margin.right)
+                .attr('height', height + margin.top + margin.bottom);
+            
+            const g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+            
+            // Normalized [0,1] bounds for both axes
+            const xMin = 0, xMax = 1, yMin = 0, yMax = 1;
+            
+            // Create scales using appropriate bounds
+            const xScale = d3.scaleLinear()
+                .domain([xMin, xMax])
+                .range([0, width]);
+            
+            const yScale = d3.scaleLinear()
+                .domain([yMin, yMax])
+                .range([height, 0]);
+            
+            // Create axes with grid
+            const xAxis = d3.axisBottom(xScale)
+                .tickValues([0, 0.25, 0.5, 0.75, 1])
+                .tickFormat(d3.format(".2f"))
+                .tickPadding(6)
+                .tickSizeOuter(0);
+            
+            const yAxis = d3.axisLeft(yScale)
+                .tickValues([0, 0.25, 0.5, 0.75, 1])
+                .tickFormat(d3.format(".2f"))
+                .tickPadding(6)
+                .tickSizeOuter(0);
+            
+            // Add x-axis
+            g.append('g')
+                .attr('class', 'x-axis grid')
+                .attr('transform', `translate(0,${height})`)
+                .call(xAxis)
+                .selectAll('text')
+                .attr('class', 'axis-label');
+            
+            // Add y-axis
+            g.append('g')
+                .attr('class', 'y-axis grid')
+                .call(yAxis)
+                .selectAll('text')
+                .attr('class', 'axis-label');
+            
+            // Add axis titles
+            g.append('text')
+                .attr('class', 'axis-title x-axis-title')
+                .attr('transform', `translate(${width/2}, ${height + 50})`)
+                .style('text-anchor', 'middle')
+                .text(xLabel);
+            
+            g.append('text')
+                .attr('class', 'axis-title y-axis-title')
+                .attr('transform', 'rotate(-90)')
+                .attr('y', 0 - margin.left + 20)
+                .attr('x', 0 - (height / 2))
+                .style('text-anchor', 'middle')
+                .text(yLabel);
+            
+            // Determine point size
+            let radius;
+            switch(pointSize) {
+                case 'small': radius = 2; break;
+                case 'large': radius = 6; break;
+                default: radius = 4; break;
+            }
+            
+            // Add points
+            g.selectAll('.point')
+                .data(filteredData)
+                .enter()
+                .append('circle')
+                .attr('class', 'point')
+                .attr('cx', d => xScale(d.x))
+                .attr('cy', d => yScale(d.y))
+                .attr('r', radius)
+                .attr('fill', d => d.attack_color)
+                .attr('opacity', pointOpacity)
+                .attr('stroke', 'none')
+                .on('mouseover', function(event, d) {
+                    tooltip.transition().duration(200).style('opacity', .9);
+                    tooltip.html(`
+                        <div class="tooltip-header">${d.attack_name}</div>
+                        <div class="tooltip-item"><strong>X (${xLabel}):</strong> ${d.xOriginal.toFixed(3)}</div>
+                        <div class="tooltip-item"><strong>Y (${yLabel}):</strong> ${d.yOriginal.toFixed(3)}</div>
+                        <div class="tooltip-item"><strong>Point ID:</strong> ${d.id}</div>
+                        <div class="tooltip-item"><strong>Contributing Features:</strong></div>
+                        ${getFeatureContributions(d, xFormula, yFormula)}
+                    `)
+                    .style('left', (event.pageX + 15) + 'px')
+                    .style('top', (event.pageY - 28) + 'px');
+                })
+                .on('mouseout', function() {
+                    d3.select(this)
+                        .attr('stroke', 'none');
+                    
+                    tooltip.transition()
+                        .duration(500)
+                        .style('opacity', 0);
+                });
+        }
+        
+        function animateChart(filteredData, xLabel, yLabel, pointOpacity, pointSize) {
+            // Get existing SVG and group
+            const svg = d3.select('#chart svg');
+            const g = svg.select('g');
+            
+            // Normalized [0,1] bounds for both axes
+            const xMin = 0, xMax = 1, yMin = 0, yMax = 1;
+            
+            // Create new scales using appropriate bounds
+            const xScale = d3.scaleLinear()
+                .domain([xMin, xMax])
+                .range([0, width]);
+            
+            const yScale = d3.scaleLinear()
+                .domain([yMin, yMax])
+                .range([height, 0]);
+            
+            // Determine point size
+            let radius;
+            switch(pointSize) {
+                case 'small': radius = 2; break;
+                case 'large': radius = 6; break;
+                default: radius = 4; break;
+            }
+            
+            // Get animation duration in milliseconds
+            const duration = animationDuration * 1000; // Convert seconds to milliseconds
+            console.log(`Chart animation duration: ${animationDuration}s (${duration}ms)`);
+            
+            // Update axes with animation
+            const xAxis = d3.axisBottom(xScale)
+                .tickValues([0, 0.25, 0.5, 0.75, 1])
+                .tickFormat(d3.format(".2f"))
+                .tickPadding(6)
+                .tickSizeOuter(0);
+            
+            const yAxis = d3.axisLeft(yScale)
+                .tickValues([0, 0.25, 0.5, 0.75, 1])
+                .tickFormat(d3.format(".2f"))
+                .tickPadding(6)
+                .tickSizeOuter(0);
+            
+            // Animate x-axis
+            svg.select(".x-axis")
+                .transition()
+                .duration(duration)
+                .ease(d3.easeQuadInOut)
+                .call(xAxis);
+            
+            // Animate y-axis
+            svg.select(".y-axis")
+                .transition()
+                .duration(duration)
+                .ease(d3.easeQuadInOut)
+                .call(yAxis);
+            
+            // Update axis titles
+            svg.select('.x-axis-title')
+                .transition()
+                .duration(duration)
+                .text(xLabel);
+            
+            svg.select('.y-axis-title')
+                .transition()
+                .duration(duration)
+                .text(yLabel);
+            
+            // Animate points
+            const points = g.selectAll('.point')
+                .data(filteredData, d => d.id); // Use ID for proper data binding
+            
+            // Remove points that are no longer in the data
+            points.exit()
+                .transition()
+                .duration(duration * 0.5)
+                .attr('opacity', 0)
+                .remove();
+            
+            // Add new points
+            const newPoints = points.enter()
+                .append('circle')
+                .attr('class', 'point')
+                .attr('r', radius)
+                .attr('fill', d => d.attack_color)
+                .attr('opacity', 0)
+                .attr('stroke', 'none')
+                .on('mouseover', function(event, d) {
+                    tooltip.transition().duration(200).style('opacity', .9);
+                    tooltip.html(`
+                        <div class="tooltip-header">${d.attack_name}</div>
+                        <div class="tooltip-item"><strong>X (${xLabel}):</strong> ${d.xOriginal.toFixed(3)}</div>
+                        <div class="tooltip-item"><strong>Y (${yLabel}):</strong> ${d.yOriginal.toFixed(3)}</div>
+                        <div class="tooltip-item"><strong>Point ID:</strong> ${d.id}</div>
+                        <div class="tooltip-item"><strong>Contributing Features:</strong></div>
+                        ${getFeatureContributions(d, xFormula, yFormula)}
+                    `)
+                    .style('left', (event.pageX + 15) + 'px')
+                    .style('top', (event.pageY - 28) + 'px');
+                })
+                .on('mouseout', function() {
+                    d3.select(this)
+                        .attr('stroke', 'none');
+                    
+                    tooltip.transition()
+                        .duration(500)
+                        .style('opacity', 0);
+                });
+            
+            // Fade in new points
+            newPoints.transition()
+                .duration(duration * 0.5)
+                .attr('opacity', pointOpacity);
+            
+            // Animate all points to new positions
+            points.merge(newPoints)
+                .transition()
+                .duration(duration)
+                .ease(d3.easeQuadInOut)
+                .attr('cx', d => xScale(d.x))
+                .attr('cy', d => yScale(d.y))
+                .attr('r', radius)
+                .attr('opacity', pointOpacity);
+        }
+    </script>
+</body>
+</html>
+
